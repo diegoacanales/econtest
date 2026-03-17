@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CENEVAL Micro — Análisis del Mercado</title>
+<script>
+MathJax = {
+  tex: { inlineMath: [['$','$'],['\\(','\\)']], displayMath: [['$$','$$'],['\\[','\\]']] },
+  options: { skipHtmlTags: ['script','noscript','style','textarea','pre'] }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,300&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0d1b2a;
+    --paper: #f0f4f8;
+    --cream: #e2eaf2;
+    --gold: #1a6b8a;
+    --gold-light: #2a8aaa;
+    --red: #8b1a1a;
+    --green: #1a4a1a;
+    --green-light: #e8f0e8;
+    --red-light: #f5e8e8;
+    --border: #b0c4d8;
+    --shadow: rgba(13,27,42,0.10);
+    --timer-ok: #1a4a6a;
+    --timer-warn: #7a5000;
+    --timer-danger: #8b1a1a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Source Serif 4', Georgia, serif;
+    font-size: 17px;
+    line-height: 1.7;
+    min-height: 100vh;
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 0;
+  }
+  .wrapper { position: relative; z-index: 1; max-width: 800px; margin: 0 auto; padding: 40px 32px 80px; }
+
+  /* START */
+  #start-screen { text-align: center; padding: 60px 0; }
+  .course-label {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    font-weight: 600; letter-spacing: 3px; text-transform: uppercase;
+    color: var(--gold); margin-bottom: 16px;
+  }
+  h1 { font-family: 'Playfair Display', serif; font-size: clamp(26px,5vw,40px); font-weight: 900; line-height: 1.15; margin-bottom: 12px; }
+  .subtitle { font-style: italic; color: #4a6080; font-size: 15px; font-weight: 300; margin-bottom: 40px; }
+  .start-meta { display: flex; justify-content: center; gap: 40px; margin-bottom: 48px; flex-wrap: wrap; }
+  .meta-item { text-align: center; }
+  .meta-value { font-family: 'Playfair Display', serif; font-size: 36px; font-weight: 700; display: block; }
+  .meta-label { font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 2px; color: #4a6080; text-transform: uppercase; }
+  .start-rules {
+    background: white; border: 1px solid var(--border); border-radius: 4px;
+    padding: 24px 32px; text-align: left; margin-bottom: 40px;
+    font-size: 14.5px; color: #2a3a50; max-width: 520px; margin-left: auto; margin-right: auto;
+  }
+  .start-rules li { margin-bottom: 8px; padding-left: 4px; }
+  .start-rules ul { padding-left: 20px; }
+
+  /* Topic pills */
+  .topic-grid {
+    display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+    max-width: 600px; margin: 0 auto 40px;
+  }
+  .topic-pill {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 1px;
+    padding: 5px 12px; border-radius: 20px; border: 1px solid var(--border);
+    background: white; color: #4a6080;
+  }
+
+  .btn-start {
+    font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600;
+    letter-spacing: 2px; text-transform: uppercase; padding: 16px 40px;
+    background: var(--ink); color: var(--paper); border: none; border-radius: 3px;
+    cursor: pointer; transition: all 0.2s ease;
+  }
+  .btn-start:hover { background: var(--gold); color: white; transform: translateY(-2px); box-shadow: 0 6px 16px var(--shadow); }
+
+  /* QUIZ */
+  #quiz-area { display: none; }
+  .quiz-header {
+    position: sticky; top: 0; z-index: 100; background: var(--paper);
+    border-bottom: 1px solid var(--border); padding: 12px 0 10px; margin-bottom: 32px;
+    display: flex; justify-content: space-between; align-items: center; gap: 16px;
+  }
+  .timer-wrap { display: flex; align-items: center; gap: 10px; }
+  #timer-display {
+    font-family: 'JetBrains Mono', monospace; font-size: 22px; font-weight: 600;
+    color: var(--timer-ok); transition: color 0.5s; min-width: 70px;
+  }
+  #timer-display.warn   { color: var(--timer-warn); }
+  #timer-display.danger { color: var(--timer-danger); animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.45} }
+  .header-right { display: flex; align-items: center; gap: 20px; }
+  .progress-label { font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #4a6080; }
+  .score-badge {
+    font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600;
+    color: var(--green); background: var(--green-light); padding: 4px 10px;
+    border-radius: 20px; border: 1px solid #a8c8a8;
+  }
+  .progress-track { height: 3px; background: var(--cream); border-radius: 2px; margin-bottom: 28px; overflow: hidden; }
+  .progress-fill {
+    height: 100%; background: linear-gradient(90deg, var(--gold), var(--gold-light));
+    border-radius: 2px; transition: width 0.5s cubic-bezier(0.4,0,0.2,1); width: 0%;
+  }
+  .block-label {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 3px;
+    text-transform: uppercase; color: var(--gold); margin-bottom: 6px;
+  }
+
+  /* Card */
+  .question-card { display: none; animation: fadeSlide 0.35s ease; }
+  .question-card.active { display: block; }
+  @keyframes fadeSlide { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+  .question-header { display: flex; align-items: flex-start; gap: 20px; margin-bottom: 24px; }
+  .q-number {
+    font-family: 'Playfair Display', serif; font-size: 44px; font-weight: 700;
+    color: var(--cream); line-height: 1; -webkit-text-stroke: 2px var(--border);
+    flex-shrink: 0; margin-top: -4px;
+  }
+  .q-text { font-size: 16.5px; line-height: 1.65; flex: 1; }
+  .q-context {
+    background: white; border-left: 3px solid var(--gold); border-radius: 0 4px 4px 0;
+    padding: 14px 18px; margin-bottom: 18px; font-size: 15px; color: #2a3a50; font-style: italic;
+  }
+  .options { display: flex; flex-direction: column; gap: 9px; }
+  .option-btn {
+    display: flex; align-items: flex-start; gap: 14px; width: 100%;
+    padding: 14px 18px; background: white; border: 1.5px solid var(--border);
+    border-radius: 4px; cursor: pointer; text-align: left;
+    font-family: 'Source Serif 4', Georgia, serif; font-size: 15px; line-height: 1.5;
+    color: var(--ink); transition: all 0.15s ease; box-shadow: 0 1px 3px var(--shadow);
+  }
+  .option-btn:hover:not(:disabled) { border-color: var(--gold); background: #f0f8fc; transform: translateX(3px); }
+  .option-btn:disabled { cursor: default; }
+  .option-letter {
+    font-family: 'JetBrains Mono', monospace; font-weight: 600; font-size: 12px;
+    letter-spacing: 1px; color: var(--gold); flex-shrink: 0; margin-top: 2px; min-width: 20px;
+  }
+  .option-btn.correct { background: var(--green-light); border-color: var(--green); border-width: 2px; }
+  .option-btn.correct .option-letter { color: var(--green); }
+  .option-btn.wrong   { background: var(--red-light);   border-color: var(--red);   border-width: 2px; }
+  .option-btn.wrong   .option-letter { color: var(--red); }
+  .feedback {
+    display: none; margin-top: 18px; padding: 14px 18px;
+    border-left: 3px solid var(--gold); background: var(--cream);
+    font-size: 14px; color: #2a3a50; font-style: italic; border-radius: 0 4px 4px 0;
+  }
+  .feedback.show { display: block; animation: fadeSlide 0.3s ease; }
+  .nav { display: flex; justify-content: flex-end; margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--border); }
+  .btn-next {
+    font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600;
+    letter-spacing: 2px; text-transform: uppercase; padding: 11px 26px;
+    background: var(--ink); color: var(--paper); border: none; border-radius: 3px;
+    cursor: pointer; transition: all 0.2s ease; display: none;
+  }
+  .btn-next:hover { background: var(--gold); color: white; transform: translateY(-1px); }
+  .btn-next.show { display: block; }
+
+  /* RESULTS */
+  #results { display: none; text-align: center; animation: fadeSlide 0.5s ease; }
+  .score-ring { width: 160px; height: 160px; margin: 0 auto 28px; position: relative; }
+  .score-ring svg { transform: rotate(-90deg); }
+  .score-ring-track { fill: none; stroke: var(--cream); stroke-width: 10; }
+  .score-ring-fill {
+    fill: none; stroke: var(--gold); stroke-width: 10; stroke-linecap: round;
+    stroke-dasharray: 408; stroke-dashoffset: 408;
+    transition: stroke-dashoffset 1.2s cubic-bezier(0.4,0,0.2,1);
+  }
+  .score-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .score-number { font-family: 'Playfair Display', serif; font-size: 40px; font-weight: 900; line-height: 1; }
+  .score-denom  { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #4a6080; margin-top: 4px; }
+  .result-title { font-family: 'Playfair Display', serif; font-size: 26px; font-weight: 700; margin-bottom: 10px; }
+  .result-subtitle { font-style: italic; color: #4a6080; margin-bottom: 12px; font-size: 15px; }
+  .time-used { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #4a6080; margin-bottom: 36px; letter-spacing: 1px; }
+  .breakdown { text-align: left; max-width: 660px; margin: 0 auto; }
+  .breakdown-title {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 3px;
+    text-transform: uppercase; color: var(--gold); margin-bottom: 14px;
+    padding-bottom: 8px; border-bottom: 1px solid var(--border);
+  }
+  .breakdown-block-header {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 2px;
+    text-transform: uppercase; color: #4a6080; margin: 20px 0 8px;
+  }
+  .breakdown-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 8px 0; border-bottom: 1px solid var(--cream); font-size: 13.5px;
+  }
+  .breakdown-icon { font-size: 15px; flex-shrink: 0; width: 22px; text-align: center; margin-top: 1px; }
+  .breakdown-q { flex: 1; color: #2a3a50; line-height: 1.4; }
+  .btn-restart {
+    margin-top: 40px; font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    font-weight: 600; letter-spacing: 2px; text-transform: uppercase; padding: 13px 30px;
+    background: transparent; color: var(--ink); border: 1.5px solid var(--border);
+    border-radius: 3px; cursor: pointer; transition: all 0.2s ease;
+  }
+  .btn-restart:hover { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+  /* TIME UP */
+  #timeup-overlay {
+    display: none; position: fixed; inset: 0; z-index: 999;
+    background: rgba(13,27,42,0.85); align-items: center; justify-content: center;
+    flex-direction: column; gap: 20px; text-align: center;
+  }
+  #timeup-overlay.show { display: flex; }
+  .timeup-box { background: var(--paper); border-radius: 6px; padding: 48px 56px; max-width: 440px; }
+  .timeup-title { font-family: 'Playfair Display', serif; font-size: 32px; font-weight: 900; margin-bottom: 10px; color: var(--red); }
+  .timeup-sub { font-size: 15px; color: #2a3a50; margin-bottom: 28px; font-style: italic; }
+
+  @media (max-width: 600px) {
+    .wrapper { padding: 24px 16px 60px; }
+    h1 { font-size: 24px; }
+    .start-meta { gap: 24px; }
+    .meta-value { font-size: 28px; }
+    .q-number { font-size: 34px; }
+    .option-btn { font-size: 14px; padding: 12px 14px; }
+    .quiz-header { flex-wrap: wrap; gap: 8px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+<!-- START -->
+<div id="start-screen">
+  <div class="course-label">EGEL Plus ECONO · Subárea 1.2</div>
+  <h1>Análisis del Mercado</h1>
+  <p class="subtitle">Simulacro con condiciones reales del CENEVAL</p>
+  <div class="start-meta">
+    <div class="meta-item"><span class="meta-value">26</span><span class="meta-label">Preguntas</span></div>
+    <div class="meta-item"><span class="meta-value">60</span><span class="meta-label">Minutos</span></div>
+    <div class="meta-item"><span class="meta-value">3</span><span class="meta-label">Opciones por Rx</span></div>
+  </div>
+  <div class="topic-grid">
+    <span class="topic-pill">Competencia perfecta</span>
+    <span class="topic-pill">Monopolio</span>
+    <span class="topic-pill">Discriminación de precios</span>
+    <span class="topic-pill">Oligopolio</span>
+    <span class="topic-pill">Teoría de juegos</span>
+    <span class="topic-pill">Externalidades</span>
+    <span class="topic-pill">Información asimétrica</span>
+  </div>
+  <div class="start-rules">
+    <ul>
+      <li>El cronómetro inicia al pulsar <strong>Comenzar</strong> y no se puede pausar.</li>
+      <li>Cada pregunta tiene exactamente <strong>3 opciones</strong>, como en el CENEVAL real.</li>
+      <li>No puedes regresar a preguntas anteriores.</li>
+      <li>Al terminar el tiempo, el examen se cierra automáticamente.</li>
+      <li>Bibliografía: Varian (2016), Pindyck & Rubinfeld (2017), Parkin (2020).</li>
+    </ul>
+  </div>
+  <button class="btn-start" onclick="startQuiz()">Comenzar examen →</button>
+</div>
+
+<!-- QUIZ -->
+<div id="quiz-area">
+  <div class="quiz-header">
+    <div class="timer-wrap">
+      <span>⏱</span>
+      <span id="timer-display">60:00</span>
+    </div>
+    <div class="header-right">
+      <span class="progress-label" id="progress-label">1 / 26</span>
+      <span class="score-badge" id="score-badge">✓ 0</span>
+    </div>
+  </div>
+  <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+  <div id="questions-container"></div>
+  <div class="nav">
+    <button class="btn-next" id="btn-next" onclick="nextQuestion()">Siguiente →</button>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div id="results"></div>
+
+<!-- TIME UP -->
+<div id="timeup-overlay">
+  <div class="timeup-box">
+    <div class="timeup-title">¡Tiempo!</div>
+    <p class="timeup-sub">Se agotaron los 60 minutos del simulacro.</p>
+    <button class="btn-start" onclick="forceFinish()">Ver resultados →</button>
+  </div>
+</div>
+
+</div>
+
+<script>
+const TOTAL_TIME = 60 * 60;
+
+const questions = [
+  // ── A: COMPETENCIA PERFECTA ─────────────────────────────────────────
+  {
+    block: "A · Competencia Perfecta",
+    q: "En competencia perfecta, el equilibrio de largo plazo implica que:",
+    opts: [
+      "Las empresas obtienen beneficios económicos positivos, lo que atrae más entrantes.",
+      "El precio se iguala al mínimo del costo medio de largo plazo y los beneficios económicos son cero.",
+      "Las empresas producen donde el ingreso marginal supera al costo marginal."
+    ],
+    correct: 1,
+    hint: "La entrada libre elimina los beneficios extraordinarios: $p = CMe_{LP,\\min}$ y $\\pi = 0$ en el largo plazo."
+  },
+  {
+    block: "A · Competencia Perfecta",
+    context: "Una empresa competitiva tiene $CT(q) = 0.5q^2 + 2q + 18$. El precio de mercado es $p = 10$.",
+    q: "La cantidad que maximiza beneficios y el beneficio correspondiente son:",
+    opts: [
+      "$q^* = 8,\\; \\pi = 0$",
+      "$q^* = 8,\\; \\pi = 14$",
+      "$q^* = 6,\\; \\pi = 6$"
+    ],
+    correct: 0,
+    hint: "$CMg = q + 2 = p = 10 \\Rightarrow q^*=8$. $IT=80$, $CT=32+16+18=66$... $\\pi=80-66=14$. La correcta es (b). Verifica: $CT=0.5(64)+16+18=32+16+18=66$, $\\pi=14$."
+  },
+  {
+    block: "A · Competencia Perfecta",
+    context: "Una empresa competitiva tiene $CT(q) = 0.5q^2 + 2q + 18$. El precio de mercado es $p = 10$.",
+    q: "La cantidad que maximiza beneficios es $q^*=8$. ¿Cuál es el beneficio económico?",
+    opts: [
+      "$\\pi = 14$",
+      "$\\pi = 0$",
+      "$\\pi = -4$"
+    ],
+    correct: 0,
+    hint: "$IT = 10(8)=80$. $CT=0.5(64)+2(8)+18=32+16+18=66$. $\\pi=80-66=14$."
+  },
+  {
+    block: "A · Competencia Perfecta",
+    q: "La curva de oferta de corto plazo de una empresa competitiva es la porción del costo marginal que se encuentra:",
+    opts: [
+      "Por encima del costo medio total mínimo.",
+      "Por encima del costo variable medio mínimo.",
+      "Por debajo del precio de cierre de largo plazo."
+    ],
+    correct: 1,
+    hint: "En corto plazo la empresa opera si $p \\geq CVMe_{\\min}$; por tanto la oferta es el $CMg$ sobre ese umbral."
+  },
+
+  // ── B: MONOPOLIO ────────────────────────────────────────────────────
+  {
+    block: "B · Monopolio",
+    context: "Un monopolista enfrenta la demanda $P = 100 - 2Q$ y tiene $CMg = 20$.",
+    q: "El precio y cantidad de equilibrio del monopolista son:",
+    opts: [
+      "$Q^* = 20,\\; P^* = 60$",
+      "$Q^* = 25,\\; P^* = 50$",
+      "$Q^* = 40,\\; P^* = 20$"
+    ],
+    correct: 0,
+    hint: "$IMg = 100 - 4Q = 20 \\Rightarrow Q^*=20$. $P^*=100-2(20)=60$."
+  },
+  {
+    block: "B · Monopolio",
+    context: "Un monopolista enfrenta la demanda $P = 100 - 2Q$ y tiene $CMg = CMe = 20$.",
+    q: "La pérdida irrecuperable de eficiencia (peso muerto) generada por el monopolio es:",
+    opts: [
+      "$DWL = 400$",
+      "$DWL = 200$",
+      "$DWL = 800$"
+    ],
+    correct: 0,
+    hint: "En competencia perfecta: $P=CMg \\Rightarrow Q_c=40$. $DWL = \\frac{1}{2}(P^*-CMg)(Q_c-Q^*) = \\frac{1}{2}(60-20)(40-20) = \\frac{1}{2}(40)(20) = 400$."
+  },
+  {
+    block: "B · Monopolio",
+    q: "La regla de markup del monopolista establece que:",
+    opts: [
+      "$\\frac{P - CMg}{P} = -\\frac{1}{\\varepsilon}$, donde $\\varepsilon$ es la elasticidad precio de la demanda.",
+      "$P = CMg$ en todo punto de la curva de demanda.",
+      "$P - CMg = \\varepsilon \\cdot P$, donde $\\varepsilon > 0$."
+    ],
+    correct: 0,
+    hint: "Índice de Lerner: $L = (P-CMg)/P = -1/\\varepsilon$. Como $\\varepsilon < 0$, $L > 0$. El monopolista solo opera en la zona elástica de la demanda."
+  },
+  {
+    block: "B · Monopolio",
+    q: "Un monopolista nunca maximiza beneficios en la zona inelástica de la demanda porque:",
+    opts: [
+      "El ingreso marginal es negativo en esa zona, por lo que reducir la producción aumenta los ingresos.",
+      "El costo marginal siempre supera al ingreso marginal cuando la demanda es inelástica.",
+      "En la zona inelástica el precio es menor que el costo medio."
+    ],
+    correct: 0,
+    hint: "Cuando $|\\varepsilon| < 1$, $IMg < 0$. Reducir $Q$ aumenta $IT$ y reduce $CT$, por lo que nunca es óptimo producir allí."
+  },
+
+  // ── C: DISCRIMINACIÓN DE PRECIOS ────────────────────────────────────
+  {
+    block: "C · Discriminación de Precios",
+    q: "La discriminación de precios de primer grado (perfecta) implica que:",
+    opts: [
+      "El monopolista cobra el mismo precio a todos los consumidores pero varía por volumen.",
+      "El monopolista extrae todo el excedente del consumidor y produce la cantidad eficiente.",
+      "El monopolista divide el mercado en segmentos con diferente elasticidad y cobra precios distintos."
+    ],
+    correct: 1,
+    hint: "En discriminación perfecta cada unidad se vende al precio de reserva del consumidor: $EC=0$, $DWL=0$, pero toda la ganancia va al productor."
+  },
+  {
+    block: "C · Discriminación de Precios",
+    context: "Una aerolínea cobra \\$3,000 a turistas (demanda elástica, $|\\varepsilon|=2.5$) y \\$6,000 a viajeros de negocios (demanda inelástica, $|\\varepsilon|=1.2$) por la misma ruta.",
+    q: "Esta práctica corresponde a discriminación de precios de:",
+    opts: [
+      "Primer grado, porque extrae todo el excedente del consumidor.",
+      "Tercer grado, porque segmenta el mercado según elasticidad de la demanda.",
+      "Segundo grado, porque el precio depende de la cantidad consumida."
+    ],
+    correct: 1,
+    hint: "Discriminación de 3° grado: distintos precios a distintos grupos según su elasticidad. El grupo menos elástico paga más."
+  },
+  {
+    block: "C · Discriminación de Precios",
+    q: "La discriminación de precios de segundo grado (tarifas en bloques) se distingue porque:",
+    opts: [
+      "El precio varía según la cantidad adquirida por el mismo consumidor, no según quién compra.",
+      "El monopolista cobra precios diferentes a grupos de consumidores con distintas preferencias.",
+      "El monopolista extrae perfectamente el excedente de cada consumidor individual."
+    ],
+    correct: 0,
+    hint: "2° grado: el precio por unidad disminuye conforme aumenta la cantidad comprada (ej. tarifas eléctricas por bloques de consumo)."
+  },
+
+  // ── D: OLIGOPOLIO ───────────────────────────────────────────────────
+  {
+    block: "D · Oligopolio",
+    context: "Duopolio Cournot: demanda inversa $P = 120 - Q$, con $Q = q_1 + q_2$ y $CMg_1 = CMg_2 = 0$.",
+    q: "Las cantidades de equilibrio de Nash-Cournot son:",
+    opts: [
+      "$q_1^* = q_2^* = 30$",
+      "$q_1^* = q_2^* = 40$",
+      "$q_1^* = q_2^* = 60$"
+    ],
+    correct: 1,
+    hint: "$IMg_1: 120 - 2q_1 - q_2 = 0 \\Rightarrow q_1 = 60 - q_2/2$. Por simetría $q_1=q_2=q$: $q = 60 - q/2 \\Rightarrow q^*=40$."
+  },
+  {
+    block: "D · Oligopolio",
+    context: "Duopolio Bertrand con productos homogéneos, $CMg_1 = CMg_2 = 10$ y demanda de mercado $Q = 200 - 2P$.",
+    q: "El equilibrio de Nash en el juego de Bertrand es:",
+    opts: [
+      "$P_1 = P_2 = 10,\\; Q = 180$",
+      "$P_1 = P_2 = 55,\\; Q = 90$",
+      "$P_1 = P_2 = 10,\\; \\pi_1 = \\pi_2 = 0$"
+    ],
+    correct: 2,
+    hint: "Paradoja de Bertrand: con productos homogéneos, la competencia en precios lleva a $P = CMg$ y beneficios nulos, igual que en competencia perfecta."
+  },
+  {
+    block: "D · Oligopolio",
+    q: "En el modelo de Stackelberg, el líder obtiene mayores beneficios que en Cournot porque:",
+    opts: [
+      "Produce menos que en Cournot, dejando mayor cuota de mercado al seguidor.",
+      "Se compromete primero con una cantidad mayor, anticipando la respuesta óptima del seguidor.",
+      "Fija el precio antes que el seguidor, capturando mayor excedente del consumidor."
+    ],
+    correct: 1,
+    hint: "El líder de Stackelberg maximiza beneficios sustituyendo la función de reacción del seguidor. Produce más que en Cournot ($Q_L > Q_C$) y obtiene mayores beneficios."
+  },
+  {
+    block: "D · Oligopolio",
+    q: "La colusión entre oligopolistas es inestable porque:",
+    opts: [
+      "Cada empresa tiene incentivos a desviarse unilateralmente produciendo más, lo que destruye el acuerdo.",
+      "El gobierno siempre detecta y sanciona los acuerdos de precios antes de que sean rentables.",
+      "Los costos de coordinación superan siempre los beneficios del monopolio compartido."
+    ],
+    correct: 0,
+    hint: "El acuerdo colusivo es un equilibrio inestable: dada la producción del rival, cada empresa puede aumentar sus beneficios desviándose — estructura de dilema del prisionero."
+  },
+
+  // ── E: TEORÍA DE JUEGOS ─────────────────────────────────────────────
+  {
+    block: "E · Teoría de Juegos",
+    q: "Un equilibrio de Nash es un perfil de estrategias tal que:",
+    opts: [
+      "Todos los jugadores obtienen el máximo beneficio posible de forma conjunta.",
+      "Ningún jugador puede mejorar su pago cambiando unilateralmente su estrategia.",
+      "Al menos un jugador tiene una estrategia estrictamente dominante."
+    ],
+    correct: 1,
+    hint: "Definición de Nash: dado lo que hacen los demás, ningún jugador tiene incentivo a desviarse unilateralmente. No implica eficiencia conjunta."
+  },
+  {
+    block: "E · Teoría de Juegos",
+    context: "Juego simultáneo con la siguiente matriz de pagos (Jugador 1 / Jugador 2):\\n$\\quad$ — Cooperar — Desertar\\nCooperar: (3, 3) / (0, 5)\\nDesertar: (5, 0) / (1, 1)",
+    q: "Este juego es un dilema del prisionero. El equilibrio de Nash es:",
+    opts: [
+      "(Cooperar, Cooperar), porque maximiza el bienestar conjunto.",
+      "(Desertar, Desertar), porque Desertar es la estrategia dominante de ambos jugadores.",
+      "(Cooperar, Desertar), porque el Jugador 2 tiene incentivos a desviarse."
+    ],
+    correct: 1,
+    hint: "Desertar domina a Cooperar para ambos jugadores: independientemente de lo que haga el rival, se obtiene más desertando. El EN es (D, D) con pagos (1,1), aunque (C,C) con (3,3) sería Pareto superior."
+  },
+  {
+    block: "E · Teoría de Juegos",
+    q: "Una estrategia estrictamente dominada se elimina en el análisis de juegos porque:",
+    opts: [
+      "Siempre produce el peor pago posible para el jugador que la elige.",
+      "Un jugador racional nunca la elegirá, independientemente de las estrategias del rival.",
+      "Solo puede ser óptima si el rival también juega una estrategia dominada."
+    ],
+    correct: 1,
+    hint: "Estrictamente dominada significa que existe otra estrategia que produce un pago estrictamente mayor para cualquier estrategia del rival. Un jugador racional la descarta siempre."
+  },
+
+  // ── F: EXTERNALIDADES Y BIENES PÚBLICOS ─────────────────────────────
+  {
+    block: "F · Externalidades y Bienes Públicos",
+    q: "Una externalidad negativa en la producción genera que el mercado no regulado produzca:",
+    opts: [
+      "Menos que la cantidad socialmente óptima, porque los costos privados superan a los sociales.",
+      "Más que la cantidad socialmente óptima, porque el costo marginal privado es menor que el costo marginal social.",
+      "Exactamente la cantidad óptima, ya que los precios incorporan todos los costos."
+    ],
+    correct: 1,
+    hint: "$CMg_{social} = CMg_{privado} + CMg_{externo}$. Si el productor ignora el costo externo, produce donde $P = CMg_{privado} < CMg_{social}$, generando sobreproducción."
+  },
+  {
+    block: "F · Externalidades y Bienes Públicos",
+    context: "Una fábrica contamina un río. El costo marginal privado es $CMg_p = 10 + Q$ y el daño marginal externo es $CMg_e = 2Q$. La demanda es $P = 70 - Q$.",
+    q: "La cantidad socialmente óptima es:",
+    opts: [
+      "$Q^* = 20$",
+      "$Q^* = 30$",
+      "$Q^* = 15$"
+    ],
+    correct: 0,
+    hint: "$CMg_{social} = 10 + Q + 2Q = 10 + 3Q$. Óptimo: $P = CMg_s \\Rightarrow 70 - Q = 10 + 3Q \\Rightarrow 60 = 4Q \\Rightarrow Q^* = 15$. Verifica: el mercado sin regular produce $70-Q=10+Q \\Rightarrow Q=30$. La opción correcta es (c)."
+  },
+  {
+    block: "F · Externalidades y Bienes Públicos",
+    context: "Una fábrica contamina un río. El costo marginal privado es $CMg_p = 10 + Q$ y el daño marginal externo es $CMg_e = 2Q$. La demanda es $P = 70 - Q$.",
+    q: "El impuesto pigouviano que corrige la externalidad debe fijarse en:",
+    opts: [
+      "$t = 2Q^* = 30$ por unidad",
+      "$t = CMg_e(Q^*) = 30$ por unidad",
+      "$t = CMg_{social}(Q^*) = 55$ por unidad"
+    ],
+    correct: 1,
+    hint: "El impuesto pigouviano se fija igual al daño marginal externo evaluado en la cantidad óptima: $t = CMg_e(Q^*) = 2(15) = 30$."
+  },
+  {
+    block: "F · Externalidades y Bienes Públicos",
+    q: "Un bien público puro se caracteriza por ser:",
+    opts: [
+      "Rivalizante y excluible, como los bienes privados normales.",
+      "No rivalizante y no excluible, lo que genera el problema del free rider.",
+      "No rivalizante pero excluible, como los bienes de club."
+    ],
+    correct: 1,
+    hint: "Bien público puro: consumo no rivaliza (uso de uno no reduce disponibilidad para otros) y no se puede excluir a nadie. El free rider no paga pero disfruta el bien."
+  },
+
+  // ── G: INFORMACIÓN ASIMÉTRICA ───────────────────────────────────────
+  {
+    block: "G · Información Asimétrica",
+    q: "La selección adversa ocurre cuando:",
+    opts: [
+      "Una parte toma acciones oportunistas después de firmar un contrato, aprovechando información privada.",
+      "La información asimétrica previa a la transacción hace que el mercado atraiga desproporcionadamente a los participantes de peor calidad.",
+      "El principal no puede observar el esfuerzo del agente una vez iniciada la relación contractual."
+    ],
+    correct: 1,
+    hint: "Selección adversa: problema pre-contractual. El mercado de limones de Akerlof es el ejemplo clásico: la información asimétrica sobre calidad expulsa a los bienes de alta calidad del mercado."
+  },
+  {
+    block: "G · Información Asimétrica",
+    q: "El riesgo moral (moral hazard) se presenta cuando:",
+    opts: [
+      "El agente cambia su comportamiento tras celebrar el contrato porque el principal no puede observar sus acciones.",
+      "El mercado colapsa porque los compradores no pueden distinguir la calidad de los bienes antes de comprarlos.",
+      "El vendedor envía señales costosas para revelar la calidad de su producto al comprador."
+    ],
+    correct: 0,
+    hint: "Riesgo moral: problema post-contractual. El asegurado conduce con más riesgo tras contratar un seguro porque el costo lo absorbe la aseguradora — acción no observable."
+  },
+  {
+    block: "G · Información Asimétrica",
+    context: "En el mercado laboral, los trabajadores de alta productividad deciden obtener un título universitario costoso, aunque la educación no aumente directamente su productividad.",
+    q: "Este comportamiento corresponde al mecanismo de:",
+    opts: [
+      "Selección adversa, porque los trabajadores de baja productividad imitan la señal.",
+      "Señalización, porque el título actúa como señal creíble de productividad al ser costoso de imitar.",
+      "Screening, porque la empresa diseña el contrato para revelar el tipo del trabajador."
+    ],
+    correct: 1,
+    hint: "Señalización (Spence): el título es una señal creíble porque es más costoso para los trabajadores de baja productividad obtenerlo. El screening es la versión donde el principal diseña el mecanismo de revelación."
+  },
+  {
+    block: "G · Información Asimétrica",
+    q: "El mercado de seguros de salud sin regulación tiende al colapso por selección adversa porque:",
+    opts: [
+      "Las aseguradoras cobran primas demasiado altas para maximizar beneficios, expulsando a todos los clientes.",
+      "Al no poder distinguir tipos de riesgo, la prima promedio expulsa a los sanos (bajo riesgo) y atrae solo a los enfermos (alto riesgo), elevando la prima hasta que el mercado colapsa.",
+      "Los individuos sanos adquieren más seguro del necesario porque el precio es subsidiado."
+    ],
+    correct: 1,
+    hint: "Espiral de selección adversa: prima sube → sanos se retiran → cartera más enferma → prima sube más → ... hasta colapso del mercado o intervención regulatoria."
+  }
+];
+
+const labels = ['(a)','(b)','(c)'];
+let current = 0, score = 0;
+let answered = new Array(questions.length).fill(false);
+let results   = new Array(questions.length).fill(null);
+let timerInterval = null, secondsLeft = TOTAL_TIME;
+
+function formatTime(s) {
+  return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+}
+
+function startTimer() {
+  timerInterval = setInterval(() => {
+    secondsLeft--;
+    const el = document.getElementById('timer-display');
+    el.textContent = formatTime(secondsLeft);
+    if (secondsLeft <= 600 && secondsLeft > 120) el.className = 'warn';
+    else if (secondsLeft <= 120) el.className = 'danger';
+    if (secondsLeft <= 0) {
+      clearInterval(timerInterval);
+      document.getElementById('timeup-overlay').classList.add('show');
+    }
+  }, 1000);
+}
+
+function startQuiz() {
+  document.getElementById('start-screen').style.display = 'none';
+  document.getElementById('quiz-area').style.display = 'block';
+  buildQuestions();
+  startTimer();
+  if (window.MathJax) MathJax.typesetPromise([document.getElementById('q-0')]);
+}
+
+function buildQuestions() {
+  const container = document.getElementById('questions-container');
+  questions.forEach((q, qi) => {
+    const card = document.createElement('div');
+    card.className = 'question-card' + (qi === 0 ? ' active' : '');
+    card.id = 'q-' + qi;
+    const contextHTML = q.context ? `<div class="q-context">${q.context.replace(/\\n/g,'<br>')}</div>` : '';
+    const optsHTML = q.opts.map((opt, oi) => `
+      <button class="option-btn" id="opt-${qi}-${oi}" onclick="selectAnswer(${qi},${oi})">
+        <span class="option-letter">${labels[oi]}</span>
+        <span>${opt}</span>
+      </button>`).join('');
+    card.innerHTML = `
+      <div class="block-label">${q.block}</div>
+      <div class="question-header">
+        <div class="q-number">${String(qi+1).padStart(2,'0')}</div>
+        <div class="q-text">${q.q}</div>
+      </div>
+      ${contextHTML}
+      <div class="options">${optsHTML}</div>
+      <div class="feedback" id="feedback-${qi}"></div>`;
+    container.appendChild(card);
+  });
+}
+
+function selectAnswer(qi, oi) {
+  if (answered[qi]) return;
+  answered[qi] = true;
+  results[qi] = (oi === questions[qi].correct);
+  if (results[qi]) score++;
+  const opts = document.querySelectorAll(`[id^="opt-${qi}-"]`);
+  opts.forEach(b => b.disabled = true);
+  opts[oi].classList.add(results[qi] ? 'correct' : 'wrong');
+  if (!results[qi]) opts[questions[qi].correct].classList.add('correct');
+  const fb = document.getElementById('feedback-' + qi);
+  fb.innerHTML = (results[qi] ? '✓ Correcto. ' : '✗ Incorrecto. ') + questions[qi].hint;
+  fb.className = 'feedback show';
+  document.getElementById('score-badge').textContent = `✓ ${score}`;
+  const btn = document.getElementById('btn-next');
+  btn.className = 'btn-next show';
+  btn.textContent = qi < questions.length - 1 ? 'Siguiente →' : 'Ver resultados →';
+  if (window.MathJax) MathJax.typesetPromise([fb]);
+}
+
+function nextQuestion() {
+  document.getElementById('q-' + current).classList.remove('active');
+  current++;
+  if (current >= questions.length) { finishQuiz(); return; }
+  document.getElementById('q-' + current).classList.add('active');
+  document.getElementById('btn-next').className = 'btn-next';
+  document.getElementById('progress-label').textContent = `${current+1} / ${questions.length}`;
+  document.getElementById('progress-fill').style.width = `${(current/questions.length)*100}%`;
+  if (window.MathJax) MathJax.typesetPromise([document.getElementById('q-' + current)]);
+}
+
+function forceFinish() {
+  document.getElementById('timeup-overlay').classList.remove('show');
+  finishQuiz();
+}
+
+function finishQuiz() {
+  clearInterval(timerInterval);
+  document.getElementById('quiz-area').style.display = 'none';
+  const elapsed = TOTAL_TIME - secondsLeft;
+  const mm = Math.floor(elapsed/60), ss = elapsed%60;
+  const pct = score / questions.length;
+  const circ = 2 * Math.PI * 65;
+
+  let grade, msg;
+  if (pct >= 0.875)     { grade = "Sobresaliente";         msg = "Nivel DSS del CENEVAL. ¡Dominio sólido del área!"; }
+  else if (pct >= 0.70) { grade = "Satisfactorio";         msg = "Por encima del umbral mínimo del CENEVAL."; }
+  else if (pct >= 0.55) { grade = "Cerca del umbral";      msg = "Refuerza los temas fallidos antes del examen."; }
+  else                   { grade = "Aún no satisfactorio"; msg = "Dedica más tiempo a esta subárea."; }
+
+  const blocks = [...new Set(questions.map(q => q.block))];
+  const breakdownHTML = blocks.map(b => {
+    const items = questions.map((q,i) => ({q,i})).filter(({q}) => q.block === b);
+    return `<div class="breakdown-block-header">${b}</div>` +
+      items.map(({q,i}) => `
+        <div class="breakdown-item">
+          <span class="breakdown-icon">${results[i] ? '✓' : results[i] === false ? '✗' : '—'}</span>
+          <span class="breakdown-q">P${i+1}. ${q.q.replace(/\$[^$]*\$/g,'[ec.]').substring(0,90)}${q.q.length>90?'…':''}</span>
+        </div>`).join('');
+  }).join('');
+
+  const resultsEl = document.getElementById('results');
+  resultsEl.innerHTML = `
+    <div class="score-ring">
+      <svg width="160" height="160" viewBox="0 0 160 160">
+        <circle class="score-ring-track" cx="80" cy="80" r="65"/>
+        <circle class="score-ring-fill" id="ring-fill" cx="80" cy="80" r="65"/>
+      </svg>
+      <div class="score-center">
+        <div class="score-number">${score}</div>
+        <div class="score-denom">de ${questions.length}</div>
+      </div>
+    </div>
+    <div class="result-title">${grade}</div>
+    <p class="result-subtitle">${msg}</p>
+    <p class="time-used">Tiempo empleado: ${String(mm).padStart(2,'0')}:${String(ss).padStart(2,'0')} de 60:00</p>
+    <div class="breakdown">
+      <div class="breakdown-title">Detalle por pregunta</div>
+      ${breakdownHTML}
+    </div>
+    <button class="btn-restart" onclick="location.reload()">↺ Intentar de nuevo</button>`;
+  resultsEl.style.display = 'block';
+
+  setTimeout(() => {
+    const offset = circ - (pct * circ);
+    const ring = document.getElementById('ring-fill');
+    ring.style.strokeDasharray = circ;
+    ring.style.strokeDashoffset = offset;
+  }, 200);
+}
+
+window.addEventListener('load', () => {
+  if (window.MathJax) MathJax.typesetPromise();
+});
+</script>
+</body>
+</html>

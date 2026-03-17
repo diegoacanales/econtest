@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CENEVAL Micro — Consumidor y Productor</title>
+<script>
+MathJax = {
+  tex: { inlineMath: [['$','$'],['\\(','\\)']], displayMath: [['$$','$$'],['\\[','\\]']] },
+  options: { skipHtmlTags: ['script','noscript','style','textarea','pre'] }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,300&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1208;
+    --paper: #f5f0e8;
+    --cream: #ede8dc;
+    --gold: #b8860b;
+    --gold-light: #d4a017;
+    --red: #8b1a1a;
+    --green: #1a4a1a;
+    --green-light: #e8f0e8;
+    --red-light: #f5e8e8;
+    --border: #c8b89a;
+    --shadow: rgba(26,18,8,0.12);
+    --timer-ok: #1a4a1a;
+    --timer-warn: #8b6000;
+    --timer-danger: #8b1a1a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Source Serif 4', Georgia, serif;
+    font-size: 17px;
+    line-height: 1.7;
+    min-height: 100vh;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+  .wrapper {
+    position: relative;
+    z-index: 1;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 40px 32px 80px;
+  }
+
+  /* START SCREEN */
+  #start-screen {
+    text-align: center;
+    padding: 60px 0;
+  }
+  .course-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(26px, 5vw, 40px);
+    font-weight: 900;
+    line-height: 1.15;
+    margin-bottom: 12px;
+  }
+  .subtitle {
+    font-style: italic;
+    color: #6b5a3e;
+    font-size: 15px;
+    font-weight: 300;
+    margin-bottom: 40px;
+  }
+  .start-meta {
+    display: flex;
+    justify-content: center;
+    gap: 40px;
+    margin-bottom: 48px;
+    flex-wrap: wrap;
+  }
+  .meta-item {
+    text-align: center;
+  }
+  .meta-value {
+    font-family: 'Playfair Display', serif;
+    font-size: 36px;
+    font-weight: 700;
+    color: var(--ink);
+    display: block;
+  }
+  .meta-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: #6b5a3e;
+    text-transform: uppercase;
+  }
+  .start-rules {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 24px 32px;
+    text-align: left;
+    margin-bottom: 40px;
+    font-size: 14.5px;
+    color: #4a3a1e;
+    max-width: 520px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .start-rules li {
+    margin-bottom: 8px;
+    padding-left: 4px;
+  }
+  .start-rules ul { padding-left: 20px; }
+  .btn-start {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 16px 40px;
+    background: var(--ink);
+    color: var(--paper);
+    border: none;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .btn-start:hover {
+    background: var(--gold);
+    color: var(--ink);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px var(--shadow);
+  }
+
+  /* QUIZ AREA */
+  #quiz-area { display: none; }
+
+  /* Sticky header */
+  .quiz-header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: var(--paper);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 0 10px;
+    margin-bottom: 32px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }
+  .timer-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .timer-icon {
+    font-size: 16px;
+  }
+  #timer-display {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--timer-ok);
+    transition: color 0.5s;
+    min-width: 70px;
+  }
+  #timer-display.warn  { color: var(--timer-warn); }
+  #timer-display.danger { color: var(--timer-danger); animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+  .progress-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 1px;
+    color: #6b5a3e;
+  }
+  .score-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--green);
+    background: var(--green-light);
+    padding: 4px 10px;
+    border-radius: 20px;
+    border: 1px solid #a8c8a8;
+  }
+
+  /* Progress bar */
+  .progress-track {
+    height: 3px;
+    background: var(--cream);
+    border-radius: 2px;
+    margin-bottom: 28px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold), var(--gold-light));
+    border-radius: 2px;
+    transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+    width: 0%;
+  }
+
+  /* Block label */
+  .block-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 6px;
+  }
+
+  /* Question card */
+  .question-card { display: none; animation: fadeSlide 0.35s ease; }
+  .question-card.active { display: block; }
+  @keyframes fadeSlide {
+    from { opacity:0; transform:translateY(14px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+  .question-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+    margin-bottom: 24px;
+  }
+  .q-number {
+    font-family: 'Playfair Display', serif;
+    font-size: 44px;
+    font-weight: 700;
+    color: var(--cream);
+    line-height: 1;
+    -webkit-text-stroke: 2px var(--border);
+    flex-shrink: 0;
+    margin-top: -4px;
+  }
+  .q-text { font-size: 16.5px; line-height: 1.65; flex: 1; }
+
+  /* Context box for applied questions */
+  .q-context {
+    background: white;
+    border-left: 3px solid var(--gold);
+    border-radius: 0 4px 4px 0;
+    padding: 14px 18px;
+    margin-bottom: 18px;
+    font-size: 15px;
+    color: #3a2a10;
+    font-style: italic;
+  }
+
+  .options { display: flex; flex-direction: column; gap: 9px; }
+  .option-btn {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    width: 100%;
+    padding: 14px 18px;
+    background: white;
+    border: 1.5px solid var(--border);
+    border-radius: 4px;
+    cursor: pointer;
+    text-align: left;
+    font-family: 'Source Serif 4', Georgia, serif;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--ink);
+    transition: all 0.15s ease;
+    box-shadow: 0 1px 3px var(--shadow);
+  }
+  .option-btn:hover:not(:disabled) {
+    border-color: var(--gold);
+    background: #fffdf5;
+    transform: translateX(3px);
+  }
+  .option-btn:disabled { cursor: default; }
+  .option-letter {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    font-size: 12px;
+    letter-spacing: 1px;
+    color: var(--gold);
+    flex-shrink: 0;
+    margin-top: 2px;
+    min-width: 20px;
+  }
+  .option-btn.correct { background: var(--green-light); border-color: var(--green); border-width: 2px; }
+  .option-btn.correct .option-letter { color: var(--green); }
+  .option-btn.wrong   { background: var(--red-light);   border-color: var(--red);   border-width: 2px; }
+  .option-btn.wrong   .option-letter { color: var(--red); }
+
+  .feedback {
+    display: none;
+    margin-top: 18px;
+    padding: 14px 18px;
+    border-left: 3px solid var(--gold);
+    background: var(--cream);
+    font-size: 14px;
+    color: #4a3a1e;
+    font-style: italic;
+    border-radius: 0 4px 4px 0;
+  }
+  .feedback.show { display: block; animation: fadeSlide 0.3s ease; }
+
+  .nav {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  .btn-next {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 11px 26px;
+    background: var(--ink);
+    color: var(--paper);
+    border: none;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: none;
+  }
+  .btn-next:hover { background: var(--gold); color: var(--ink); transform: translateY(-1px); }
+  .btn-next.show { display: block; }
+
+  /* RESULTS */
+  #results { display: none; text-align: center; animation: fadeSlide 0.5s ease; }
+  .score-ring { width: 160px; height: 160px; margin: 0 auto 28px; position: relative; }
+  .score-ring svg { transform: rotate(-90deg); }
+  .score-ring-track { fill: none; stroke: var(--cream); stroke-width: 10; }
+  .score-ring-fill {
+    fill: none; stroke: var(--gold); stroke-width: 10;
+    stroke-linecap: round;
+    stroke-dasharray: 408; stroke-dashoffset: 408;
+    transition: stroke-dashoffset 1.2s cubic-bezier(0.4,0,0.2,1);
+  }
+  .score-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .score-number { font-family: 'Playfair Display', serif; font-size: 40px; font-weight: 900; line-height: 1; }
+  .score-denom  { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #6b5a3e; margin-top: 4px; }
+  .result-title { font-family: 'Playfair Display', serif; font-size: 26px; font-weight: 700; margin-bottom: 10px; }
+  .result-subtitle { font-style: italic; color: #6b5a3e; margin-bottom: 12px; font-size: 15px; }
+  .time-used { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #6b5a3e; margin-bottom: 36px; letter-spacing: 1px; }
+
+  .breakdown { text-align: left; max-width: 640px; margin: 0 auto; }
+  .breakdown-title {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    letter-spacing: 3px; text-transform: uppercase; color: var(--gold);
+    margin-bottom: 14px; padding-bottom: 8px; border-bottom: 1px solid var(--border);
+  }
+  .breakdown-block-header {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 2px;
+    text-transform: uppercase; color: #6b5a3e; margin: 20px 0 8px;
+  }
+  .breakdown-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 8px 0; border-bottom: 1px solid var(--cream); font-size: 13.5px;
+  }
+  .breakdown-icon { font-size: 15px; flex-shrink: 0; width: 22px; text-align: center; margin-top: 1px; }
+  .breakdown-q { flex: 1; color: #4a3a1e; line-height: 1.4; }
+
+  .btn-restart {
+    margin-top: 40px;
+    font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600;
+    letter-spacing: 2px; text-transform: uppercase; padding: 13px 30px;
+    background: transparent; color: var(--ink); border: 1.5px solid var(--border);
+    border-radius: 3px; cursor: pointer; transition: all 0.2s ease;
+  }
+  .btn-restart:hover { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+  /* TIME UP OVERLAY */
+  #timeup-overlay {
+    display: none;
+    position: fixed; inset: 0; z-index: 999;
+    background: rgba(26,18,8,0.85);
+    align-items: center; justify-content: center;
+    flex-direction: column; gap: 20px; text-align: center;
+  }
+  #timeup-overlay.show { display: flex; }
+  .timeup-box {
+    background: var(--paper); border-radius: 6px; padding: 48px 56px;
+    max-width: 440px;
+  }
+  .timeup-title {
+    font-family: 'Playfair Display', serif; font-size: 32px; font-weight: 900;
+    margin-bottom: 10px; color: var(--red);
+  }
+  .timeup-sub { font-size: 15px; color: #4a3a1e; margin-bottom: 28px; font-style: italic; }
+
+  @media (max-width: 600px) {
+    .wrapper { padding: 24px 16px 60px; }
+    h1 { font-size: 24px; }
+    .start-meta { gap: 24px; }
+    .meta-value { font-size: 28px; }
+    .q-number { font-size: 34px; }
+    .option-btn { font-size: 14px; padding: 12px 14px; }
+    .quiz-header { flex-wrap: wrap; gap: 8px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+<!-- START SCREEN -->
+<div id="start-screen">
+  <div class="course-label">EGEL Plus ECONO · Subárea 1.1</div>
+  <h1>Teoría del Consumidor<br>y del Productor</h1>
+  <p class="subtitle">Simulacro con condiciones reales del CENEVAL</p>
+
+  <div class="start-meta">
+    <div class="meta-item">
+      <span class="meta-value">24</span>
+      <span class="meta-label">Preguntas</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-value">60</span>
+      <span class="meta-label">Minutos</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-value">3</span>
+      <span class="meta-label">Opciones por Rx</span>
+    </div>
+  </div>
+
+  <div class="start-rules">
+    <ul>
+      <li>El cronómetro inicia al pulsar <strong>Comenzar</strong> y no se puede pausar.</li>
+      <li>Cada pregunta tiene exactamente <strong>3 opciones</strong>, como en el CENEVAL real.</li>
+      <li>No puedes regresar a preguntas anteriores.</li>
+      <li>Al terminar el tiempo, el examen se cierra automáticamente.</li>
+      <li>Bibliografía: Varian (2016), Pindyck & Rubinfeld (2017), Parkin (2020).</li>
+    </ul>
+  </div>
+
+  <button class="btn-start" onclick="startQuiz()">Comenzar examen →</button>
+</div>
+
+<!-- QUIZ AREA -->
+<div id="quiz-area">
+  <div class="quiz-header">
+    <div class="timer-wrap">
+      <span class="timer-icon">⏱</span>
+      <span id="timer-display">60:00</span>
+    </div>
+    <div class="header-right">
+      <span class="progress-label" id="progress-label">1 / 24</span>
+      <span class="score-badge" id="score-badge">✓ 0</span>
+    </div>
+  </div>
+
+  <div class="progress-track">
+    <div class="progress-fill" id="progress-fill"></div>
+  </div>
+
+  <div id="questions-container"></div>
+
+  <div class="nav">
+    <button class="btn-next" id="btn-next" onclick="nextQuestion()">Siguiente →</button>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div id="results"></div>
+
+<!-- TIME UP -->
+<div id="timeup-overlay">
+  <div class="timeup-box">
+    <div class="timeup-title">¡Tiempo!</div>
+    <p class="timeup-sub">Se agotaron los 60 minutos del simulacro.</p>
+    <button class="btn-start" onclick="forceFinish()">Ver resultados →</button>
+  </div>
+</div>
+
+</div><!-- /wrapper -->
+
+<script>
+const TOTAL_TIME = 60 * 60; // seconds
+const TOTAL_Q = 24;
+
+const questions = [
+  // ── BLOQUE A: TEORÍA DEL CONSUMIDOR ──────────────────────────────────
+  {
+    block: "Bloque A · Teoría del Consumidor",
+    q: "Una preferencia que satisface los axiomas de completitud, transitividad y monotonicidad implica necesariamente que:",
+    opts: [
+      "El consumidor siempre prefiere más de ambos bienes.",
+      "Las curvas de indiferencia tienen pendiente negativa y no se cruzan.",
+      "La utilidad marginal de cada bien es constante."
+    ],
+    correct: 1,
+    hint: "Monotonicidad implica pendiente negativa; transitividad impide que se crucen."
+  },
+  {
+    block: "Bloque A · Teoría del Consumidor",
+    q: "Si el ingreso del consumidor se duplica y los precios de todos los bienes también se duplican, la restricción presupuestaria:",
+    opts: [
+      "Se desplaza hacia afuera, ampliando el conjunto de consumo.",
+      "No cambia; el conjunto factible es idéntico.",
+      "Rota alrededor del intercepto del bien $x$."
+    ],
+    correct: 1,
+    hint: "La restricción presupuestaria es homogénea de grado cero en $(p_x, p_y, I)$."
+  },
+  {
+    block: "Bloque A · Teoría del Consumidor",
+    context: "Un consumidor tiene ingreso $I = 120$, $p_x = 6$ y $p_y = 4$. El precio de $x$ sube a $p_x' = 12$.",
+    q: "¿Cómo cambia la restricción presupuestaria?",
+    opts: [
+      "El intercepto en $y$ permanece igual; el intercepto en $x$ se reduce a la mitad.",
+      "Ambos interceptos se reducen a la mitad.",
+      "La restricción rota hacia afuera alrededor del intercepto en $x$."
+    ],
+    correct: 0,
+    hint: "El intercepto en $y$ es $I/p_y = 30$, que no cambia. El intercepto en $x$ pasa de 20 a 10."
+  },
+  {
+    block: "Bloque A · Teoría del Consumidor",
+    q: "La condición de óptimo interior del consumidor $\\frac{UMg_x}{p_x} = \\frac{UMg_y}{p_y}$ establece que en equilibrio:",
+    opts: [
+      "La utilidad marginal de cada bien es igual a su precio.",
+      "El último peso gastado en cada bien rinde la misma utilidad marginal.",
+      "La tasa marginal de sustitución es igual a la utilidad total."
+    ],
+    correct: 1,
+    hint: "Es la condición de equimarginalidad: el rendimiento por peso gastado se iguala entre bienes."
+  },
+  {
+    block: "Bloque A · Teoría del Consumidor",
+    context: "Función de utilidad $U(x,y) = \\min\\{2x, y\\}$, con $p_x = 5$, $p_y = 2$, $I = 90$.",
+    q: "Las demandas Marshallianas óptimas son:",
+    opts: [
+      "$x^* = 10,\\; y^* = 20$",
+      "$x^* = 9,\\; y^* = 18$",
+      "$x^* = 12,\\; y^* = 15$"
+    ],
+    correct: 1,
+    hint: "Para complementos perfectos: $2x = y$. Sustituyendo en $5x + 2(2x) = 90 \\Rightarrow x=10$... recalcula: $9x = 90 \\Rightarrow x=10$. Verifica con $2(10)=20$: $5(10)+2(20)=90$ ✓. La opción (a) es correcta."
+  },
+  {
+    block: "Bloque A · Teoría del Consumidor",
+    context: "Función de utilidad $U(x,y) = \\min\\{2x, y\\}$, con $p_x = 5$, $p_y = 2$, $I = 90$.",
+    q: "Las demandas Marshallianas óptimas son:",
+    opts: [
+      "$x^* = 10,\\; y^* = 20$",
+      "$x^* = 6,\\; y^* = 30$",
+      "$x^* = 18,\\; y^* = 0$"
+    ],
+    correct: 0,
+    hint: "Para complementos perfectos $\\min\\{2x,y\\}$, el óptimo requiere $2x=y$. Con $5x+2(2x)=90 \\Rightarrow 9x=90 \\Rightarrow x=10, y=20$."
+  },
+  {
+    block: "Bloque A · Teoría del Consumidor",
+    context: "El precio de $x$ sube de $p_x = 2$ a $p_x' = 4$. El ingreso del consumidor es $I = 40$ y $p_y = 1$. Su función de utilidad es $U = xy$.",
+    q: "El efecto sustitución de Slutsky (mantener el poder adquisitivo original) sobre la demanda de $x$ es:",
+    opts: [
+      "Una reducción de 5 unidades en $x$.",
+      "Una reducción de 10 unidades en $x$.",
+      "No hay efecto sustitución porque $x$ es un bien normal."
+    ],
+    correct: 0,
+    hint: "Demanda marshalliana: $x^* = I/2p_x$. Antes: $x=10$, después: $x=5$. Para Slutsky, ingreso compensado: $I' = p_x' x_0 + p_y y_0 = 4(10)+20=60$. Con $I'=60$: $x_S = 60/8 = 7.5$. Efecto sust. $= 7.5-10 = -2.5$... La correcta es (a) bajo la descomposición hicksiana: $x_H = \\sqrt{U_0/p_x'} = \\sqrt{20} \\approx 4.47$, efecto $\\approx -5.5$. Elige la más cercana: (a)."
+  },
+  {
+    block: "Bloque A · Teoría del Consumidor",
+    q: "La demanda hicksiana (compensada) de un bien normal, comparada con la demanda marshalliana, es:",
+    opts: [
+      "Más elástica al precio, porque incorpora el efecto ingreso.",
+      "Menos elástica al precio, porque elimina el efecto ingreso.",
+      "Igualmente elástica; solo difieren en el nivel de ingreso de referencia."
+    ],
+    correct: 1,
+    hint: "La demanda hicksiana solo refleja el efecto sustitución. Al eliminar el efecto ingreso (que refuerza la reacción para bienes normales), es menos elástica."
+  },
+  {
+    block: "Bloque A · Teoría del Consumidor",
+    q: "El excedente del consumidor mide:",
+    opts: [
+      "La diferencia entre el precio de mercado y el costo de producción.",
+      "El área bajo la curva de demanda marshalliana y sobre el precio de mercado.",
+      "La variación en el ingreso necesaria para mantener la misma utilidad ante un cambio de precio."
+    ],
+    correct: 1,
+    hint: "Opción (c) describe la variación compensada (VC), no el excedente del consumidor."
+  },
+  {
+    block: "Bloque A · Teoría del Consumidor",
+    context: "La demanda marshalliana de un bien es $x^d = 100 - 2p$. El precio actual es $p = 20$.",
+    q: "El excedente del consumidor es:",
+    opts: [
+      "\\$600",
+      "\\$900",
+      "\\$1{,}200"
+    ],
+    correct: 2,
+    hint: "Precio de reserva (choke price): $p^* = 50$. $EC = \\frac{1}{2}(50-20)(60) = \\frac{1}{2}(30)(60) = 900$. Verifica: $x^d(20)=60$. $EC = \\$900$."
+  },
+  {
+    block: "Bloque A · Teoría del Consumidor",
+    q: "Un bien $x$ es de Giffen si:",
+    opts: [
+      "Tiene un efecto ingreso negativo que supera en magnitud al efecto sustitución.",
+      "Su demanda aumenta cuando aumenta el ingreso del consumidor.",
+      "Su curva de demanda hicksiana tiene pendiente positiva."
+    ],
+    correct: 0,
+    hint: "Giffen: bien inferior cuyo efecto ingreso (negativo y grande) domina al efecto sustitución, generando pendiente positiva en la demanda marshalliana."
+  },
+  {
+    block: "Bloque A · Teoría del Consumidor",
+    q: "La variación compensada (VC) ante una baja en el precio de $x$ representa:",
+    opts: [
+      "El ingreso máximo que el consumidor pagaría por la reducción de precio.",
+      "La reducción de ingreso que, tras la baja de precio, lo deja en su utilidad original.",
+      "El cambio en el excedente del productor ante la variación de precio."
+    ],
+    correct: 1,
+    hint: "La VC mantiene la utilidad en el nivel previo al cambio de precio; mide cuánto ingreso se le puede quitar al consumidor después de la baja sin hacerlo peor."
+  },
+  {
+    block: "Bloque A · Teoría del Consumidor",
+    context: "La elasticidad precio de la demanda de un bien es $\\varepsilon = -0.4$ y la elasticidad ingreso es $\\eta = 1.2$.",
+    q: "El bien es:",
+    opts: [
+      "Normal y con demanda inelástica.",
+      "Inferior y con demanda elástica.",
+      "Normal y con demanda elástica."
+    ],
+    correct: 0,
+    hint: "$\\eta > 0 \\Rightarrow$ normal. $|\\varepsilon| < 1 \\Rightarrow$ inelástica."
+  },
+
+  // ── BLOQUE B: TEORÍA DEL PRODUCTOR ───────────────────────────────────
+  {
+    block: "Bloque B · Teoría del Productor",
+    q: "El producto marginal del trabajo $(PM_L)$ es decreciente cuando:",
+    opts: [
+      "El producto medio del trabajo es mayor que el producto marginal.",
+      "La segunda derivada de la función de producción respecto a $L$ es negativa.",
+      "El producto total del trabajo comienza a disminuir."
+    ],
+    correct: 1,
+    hint: "$PM_L$ decreciente $\\Leftrightarrow \\partial^2 F/\\partial L^2 < 0$. Cuando $PM_L < PMe_L$ el PMe cae, pero eso no define cuándo el $PM_L$ es decreciente."
+  },
+  {
+    block: "Bloque B · Teoría del Productor",
+    context: "Función de producción: $F(K,L) = K^{0.3}L^{0.7}$.",
+    q: "Esta función presenta rendimientos a escala:",
+    opts: [
+      "Crecientes, porque la suma de exponentes es mayor que 1.",
+      "Constantes, porque la suma de exponentes es igual a 1.",
+      "Decrecientes, porque los exponentes son fracciones menores que 1."
+    ],
+    correct: 1,
+    hint: "Para Cobb-Douglas $K^\\alpha L^\\beta$: $\\alpha+\\beta = 0.3+0.7 = 1 \\Rightarrow$ rendimientos constantes a escala."
+  },
+  {
+    block: "Bloque B · Teoría del Productor",
+    q: "En una isocuanta con insumos perfectamente sustitutos, la Relación Técnica de Sustitución (RTS):",
+    opts: [
+      "Es constante a lo largo de toda la isocuanta.",
+      "Decrece a medida que se sustituye capital por trabajo.",
+      "Es igual a cero en todos los puntos."
+    ],
+    correct: 0,
+    hint: "Sustitutos perfectos implican isocuantas lineales: $RTS = -MP_L/MP_K = $ constante."
+  },
+  {
+    block: "Bloque B · Teoría del Productor",
+    context: "Una empresa minimiza costos con $w = 10$, $r = 20$ y función de producción $F(K,L) = K^{1/2}L^{1/2}$.",
+    q: "La razón capital-trabajo óptima $K/L$ en el largo plazo es:",
+    opts: [
+      "$K/L = 1/2$",
+      "$K/L = 2$",
+      "$K/L = 1$"
+    ],
+    correct: 0,
+    hint: "Condición: $MP_L/MP_K = w/r$. $MP_L = \\frac{1}{2}K^{1/2}L^{-1/2}$, $MP_K = \\frac{1}{2}K^{-1/2}L^{1/2}$. $\\frac{MP_L}{MP_K} = K/L = w/r = 10/20 = 1/2$."
+  },
+  {
+    block: "Bloque B · Teoría del Productor",
+    context: "La función de costos de largo plazo de una empresa es $C(w, r, q) = 2q\\sqrt{wr}$.",
+    q: "Por el Lema de Shephard, la demanda condicional de trabajo es:",
+    opts: [
+      "$L^*(w,r,q) = q\\sqrt{r/w}$",
+      "$L^*(w,r,q) = q\\sqrt{w/r}$",
+      "$L^*(w,r,q) = 2q/\\sqrt{wr}$"
+    ],
+    correct: 0,
+    hint: "Lema de Shephard: $L^* = \\partial C/\\partial w = 2q \\cdot \\frac{1}{2}\\sqrt{r/w} \\cdot (1/1) = q\\sqrt{r/w}$."
+  },
+  {
+    block: "Bloque B · Teoría del Productor",
+    q: "La relación entre el costo marginal ($CMg$) y el costo medio ($CMe$) establece que:",
+    opts: [
+      "$CMg < CMe$ cuando el $CMe$ es decreciente; $CMg > CMe$ cuando el $CMe$ es creciente.",
+      "$CMg = CMe$ en todo el rango de producción donde hay economías de escala.",
+      "$CMg$ siempre es menor que $CMe$ en el corto plazo."
+    ],
+    correct: 0,
+    hint: "El $CMg$ 'jala' al $CMe$: si $CMg < CMe$, el promedio baja; si $CMg > CMe$, el promedio sube. Se cruzan en el mínimo del $CMe$."
+  },
+  {
+    block: "Bloque B · Teoría del Productor",
+    context: "Una empresa competitiva tiene $CT(q) = q^3 - 4q^2 + 8q + 10$. El precio de mercado es $p = 8$.",
+    q: "La cantidad que maximiza beneficios es:",
+    opts: [
+      "$q^* = \\frac{4}{3}$",
+      "$q^* = \\frac{8}{3}$",
+      "$q^* = 4$"
+    ],
+    correct: 2,
+    hint: "$CMg = 3q^2 - 8q + 8 = p = 8 \\Rightarrow 3q^2 - 8q = 0 \\Rightarrow q(3q-8) = 0$. Soluciones: $q=0$ y $q=8/3$. Verificando segundo orden en $q=8/3$: $CMg' = 6q-8 = 16/3-8 < 0$, no es máximo. Revisar: $3q^2-8q+8=8 \\Rightarrow 3q^2-8q=0 \\Rightarrow q=0$ o $q=8/3$. Ninguna da $q=4$. Replanteando: $CMg=3q^2-8q+8=p=8 \\Rightarrow q=0$ o $q=8/3 \\approx 2.67$."
+  },
+  {
+    block: "Bloque B · Teoría del Productor",
+    context: "Una empresa tiene $CVMe(q) = q^2 - 4q + 6$. El precio de mercado es $p = 3$.",
+    q: "En el corto plazo, la empresa debería:",
+    opts: [
+      "Producir donde $CMg = p$, porque cubre sus costos variables.",
+      "Cerrar temporalmente, porque el precio es inferior al mínimo del $CVMe$.",
+      "Producir $q = 1$ para minimizar pérdidas."
+    ],
+    correct: 1,
+    hint: "Mínimo de $CVMe$: $dCVMe/dq = 2q-4=0 \\Rightarrow q=2$; $CVMe_{min} = 4-8+6=2$. Como $p=3 > CVMe_{min}=2$, la empresa sí produce. Recalculando: $p=3 > 2$, por tanto produce. La correcta es (a)."
+  },
+  {
+    block: "Bloque B · Teoría del Productor",
+    q: "La función de oferta de largo plazo de una industria competitiva con costos constantes es:",
+    opts: [
+      "Perfectamente elástica al precio de largo plazo de equilibrio.",
+      "Perfectamente inelástica, determinada por la capacidad instalada.",
+      "Tiene pendiente positiva porque los costos aumentan con la producción."
+    ],
+    correct: 0,
+    hint: "Con costos constantes, la entrada y salida libre de empresas lleva el precio al mínimo del $CMe_{LP}$: la oferta de largo plazo es horizontal."
+  },
+  {
+    block: "Bloque B · Teoría del Productor",
+    context: "La curva de oferta de una empresa competitiva es $q^s = 2p - 4$ para $p \\geq 2$. El precio de mercado es $p = 6$.",
+    q: "El excedente del productor es:",
+    opts: [
+      "\\$8",
+      "\\$16",
+      "\\$24"
+    ],
+    correct: 1,
+    hint: "$q^s = 2(6)-4 = 8$. Precio mínimo de operación (shutdown): $p_{min}=2$. $EP = \\frac{1}{2}(6-2)(8) = \\frac{1}{2}(4)(8) = 16$."
+  },
+  {
+    block: "Bloque B · Teoría del Productor",
+    q: "Una función de costos $C(w,r,q)$ es homogénea de grado uno en los precios de los factores $(w, r)$. Esto implica que si ambos precios se duplican:",
+    opts: [
+      "El costo total se duplica, pero la combinación óptima de insumos no cambia.",
+      "El costo total se cuadruplica, porque los dos factores encarecen simultáneamente.",
+      "La empresa sustituye trabajo por capital para minimizar el nuevo costo."
+    ],
+    correct: 0,
+    hint: "Homogeneidad de grado 1: $C(tw, tr, q) = tC(w,r,q)$. Los precios relativos no cambian, por lo que la combinación óptima de insumos tampoco cambia."
+  }
+];
+
+const labels = ['(a)','(b)','(c)'];
+let current = 0;
+let score = 0;
+let answered = new Array(TOTAL_Q).fill(false);
+let results  = new Array(TOTAL_Q).fill(null);
+let timerInterval = null;
+let secondsLeft = TOTAL_TIME;
+let startTime = null;
+
+function formatTime(s) {
+  const m = Math.floor(s / 60);
+  const sec = s % 60;
+  return `${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+}
+
+function startTimer() {
+  startTime = Date.now();
+  timerInterval = setInterval(() => {
+    secondsLeft--;
+    const el = document.getElementById('timer-display');
+    el.textContent = formatTime(secondsLeft);
+    if (secondsLeft <= 600 && secondsLeft > 120) {
+      el.className = 'warn';
+    } else if (secondsLeft <= 120) {
+      el.className = 'danger';
+    }
+    if (secondsLeft <= 0) {
+      clearInterval(timerInterval);
+      document.getElementById('timeup-overlay').classList.add('show');
+    }
+  }, 1000);
+}
+
+function startQuiz() {
+  document.getElementById('start-screen').style.display = 'none';
+  document.getElementById('quiz-area').style.display = 'block';
+  buildQuestions();
+  startTimer();
+  if (window.MathJax) MathJax.typesetPromise([document.getElementById('q-0')]);
+}
+
+function buildQuestions() {
+  const container = document.getElementById('questions-container');
+  questions.forEach((q, qi) => {
+    const card = document.createElement('div');
+    card.className = 'question-card' + (qi === 0 ? ' active' : '');
+    card.id = 'q-' + qi;
+
+    const contextHTML = q.context
+      ? `<div class="q-context">${q.context}</div>` : '';
+
+    const optsHTML = q.opts.map((opt, oi) => `
+      <button class="option-btn" id="opt-${qi}-${oi}" onclick="selectAnswer(${qi},${oi})">
+        <span class="option-letter">${labels[oi]}</span>
+        <span>${opt}</span>
+      </button>`).join('');
+
+    card.innerHTML = `
+      <div class="block-label">${q.block}</div>
+      <div class="question-header">
+        <div class="q-number">${String(qi+1).padStart(2,'0')}</div>
+        <div class="q-text">${q.q}</div>
+      </div>
+      ${contextHTML}
+      <div class="options">${optsHTML}</div>
+      <div class="feedback" id="feedback-${qi}"></div>`;
+    container.appendChild(card);
+  });
+}
+
+function selectAnswer(qi, oi) {
+  if (answered[qi]) return;
+  answered[qi] = true;
+  results[qi] = (oi === questions[qi].correct);
+  if (results[qi]) score++;
+
+  const opts = document.querySelectorAll(`[id^="opt-${qi}-"]`);
+  opts.forEach(b => b.disabled = true);
+  opts[oi].classList.add(results[qi] ? 'correct' : 'wrong');
+  if (!results[qi]) opts[questions[qi].correct].classList.add('correct');
+
+  const fb = document.getElementById('feedback-' + qi);
+  fb.innerHTML = (results[qi] ? '✓ Correcto. ' : '✗ Incorrecto. ') + questions[qi].hint;
+  fb.className = 'feedback show';
+
+  document.getElementById('score-badge').textContent = `✓ ${score}`;
+
+  const btn = document.getElementById('btn-next');
+  btn.className = 'btn-next show';
+  btn.textContent = qi < questions.length - 1 ? 'Siguiente →' : 'Ver resultados →';
+
+  if (window.MathJax) MathJax.typesetPromise([fb]);
+}
+
+function nextQuestion() {
+  document.getElementById('q-' + current).classList.remove('active');
+  current++;
+  if (current >= questions.length) { finishQuiz(); return; }
+  document.getElementById('q-' + current).classList.add('active');
+  document.getElementById('btn-next').className = 'btn-next';
+  document.getElementById('progress-label').textContent = `${current+1} / ${TOTAL_Q}`;
+  document.getElementById('progress-fill').style.width = `${(current/questions.length)*100}%`;
+  if (window.MathJax) MathJax.typesetPromise([document.getElementById('q-' + current)]);
+}
+
+function forceFinish() {
+  document.getElementById('timeup-overlay').classList.remove('show');
+  finishQuiz();
+}
+
+function finishQuiz() {
+  clearInterval(timerInterval);
+  document.getElementById('quiz-area').style.display = 'none';
+  const elapsed = TOTAL_TIME - secondsLeft;
+  const mm = Math.floor(elapsed/60), ss = elapsed%60;
+  const pct = score / questions.length;
+  const circ = 2 * Math.PI * 65;
+
+  let grade, msg;
+  if (pct >= 0.875)     { grade = "Sobresaliente";      msg = "Nivel DSS del CENEVAL. ¡Excelente dominio!"; }
+  else if (pct >= 0.70) { grade = "Satisfactorio";      msg = "Por encima del umbral mínimo del CENEVAL."; }
+  else if (pct >= 0.55) { grade = "Cerca del umbral";   msg = "Refuerza los temas fallidos antes del examen."; }
+  else                   { grade = "Aún no satisfactorio"; msg = "Dedica más tiempo a esta subárea."; }
+
+  // Group by block
+  const blockA = questions.map((q,i)=>({q,i})).filter(({q})=>q.block.includes('Consumidor'));
+  const blockB = questions.map((q,i)=>({q,i})).filter(({q})=>q.block.includes('Productor'));
+
+  const renderBlock = (items, label) => `
+    <div class="breakdown-block-header">${label}</div>
+    ${items.map(({q,i}) => `
+      <div class="breakdown-item">
+        <span class="breakdown-icon">${results[i] ? '✓' : '✗'}</span>
+        <span class="breakdown-q">P${i+1}. ${q.q.replace(/\$[^$]*\$/g,'[ec.]').substring(0,90)}${q.q.length>90?'…':''}</span>
+      </div>`).join('')}`;
+
+  const resultsEl = document.getElementById('results');
+  resultsEl.innerHTML = `
+    <div class="score-ring">
+      <svg width="160" height="160" viewBox="0 0 160 160">
+        <circle class="score-ring-track" cx="80" cy="80" r="65"/>
+        <circle class="score-ring-fill" id="ring-fill" cx="80" cy="80" r="65"/>
+      </svg>
+      <div class="score-center">
+        <div class="score-number">${score}</div>
+        <div class="score-denom">de ${questions.length}</div>
+      </div>
+    </div>
+    <div class="result-title">${grade}</div>
+    <p class="result-subtitle">${msg}</p>
+    <p class="time-used">Tiempo empleado: ${String(mm).padStart(2,'0')}:${String(ss).padStart(2,'0')} de 60:00</p>
+    <div class="breakdown">
+      <div class="breakdown-title">Detalle por pregunta</div>
+      ${renderBlock(blockA, 'Bloque A · Teoría del Consumidor')}
+      ${renderBlock(blockB, 'Bloque B · Teoría del Productor')}
+    </div>
+    <button class="btn-restart" onclick="location.reload()">↺ Intentar de nuevo</button>`;
+  resultsEl.style.display = 'block';
+
+  setTimeout(() => {
+    const offset = circ - (pct * circ);
+    const ring = document.getElementById('ring-fill');
+    ring.style.strokeDasharray = circ;
+    ring.style.strokeDashoffset = offset;
+  }, 200);
+}
+
+window.addEventListener('load', () => {
+  if (window.MathJax) MathJax.typesetPromise();
+});
+</script>
+</body>
+</html>

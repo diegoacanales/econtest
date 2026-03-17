@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EconTest · CENEVAL Microeconomía</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,300&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1208;
+    --paper: #f5f0e8;
+    --cream: #ede8dc;
+    --gold: #b8860b;
+    --border: #c8b89a;
+    --shadow: rgba(26,18,8,0.10);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Source Serif 4', Georgia, serif;
+    min-height: 100vh;
+  }
+  .wrapper { max-width: 860px; margin: 0 auto; padding: 64px 32px 100px; }
+
+  header { text-align: center; margin-bottom: 72px; }
+  .site-label {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    font-weight: 600; letter-spacing: 4px; text-transform: uppercase;
+    color: var(--gold); margin-bottom: 18px;
+  }
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(32px, 6vw, 56px);
+    font-weight: 900; line-height: 1.1; margin-bottom: 16px;
+  }
+  .tagline { font-style: italic; color: #6b5a3e; font-size: 16px; font-weight: 300; }
+
+  /* Divider */
+  .divider { text-align: center; color: var(--border); font-size: 16px; letter-spacing: 10px; margin: 48px 0; }
+
+  /* Cards */
+  .cards { display: grid; gap: 24px; }
+
+  .card {
+    display: block; text-decoration: none; color: inherit;
+    background: white; border: 1.5px solid var(--border);
+    border-radius: 6px; padding: 32px 36px;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 8px var(--shadow);
+    position: relative; overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute; left: 0; top: 0; bottom: 0;
+    width: 4px; background: var(--gold);
+    transform: scaleY(0); transform-origin: bottom;
+    transition: transform 0.25s ease;
+  }
+  .card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px var(--shadow); border-color: var(--gold); }
+  .card:hover::before { transform: scaleY(1); }
+
+  .card-meta {
+    display: flex; align-items: center; gap: 16px;
+    margin-bottom: 14px;
+  }
+  .card-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 40px; font-weight: 900; color: var(--cream);
+    -webkit-text-stroke: 1.5px var(--border); line-height: 1;
+  }
+  .card-area {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px;
+    letter-spacing: 2px; text-transform: uppercase; color: var(--gold);
+  }
+  .card h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px; font-weight: 700; margin-bottom: 10px; line-height: 1.25;
+  }
+  .card p { font-size: 14.5px; color: #6b5a3e; line-height: 1.6; margin-bottom: 20px; }
+
+  .card-pills { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 24px; }
+  .pill {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px;
+    letter-spacing: 1px; padding: 4px 10px; border-radius: 20px;
+    border: 1px solid var(--border); background: var(--cream); color: #6b5a3e;
+  }
+
+  .card-footer {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-top: 18px; border-top: 1px solid var(--cream);
+  }
+  .card-stats {
+    display: flex; gap: 20px;
+  }
+  .stat { text-align: center; }
+  .stat-val {
+    font-family: 'JetBrains Mono', monospace; font-size: 18px;
+    font-weight: 600; color: var(--ink); display: block;
+  }
+  .stat-lbl {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px;
+    letter-spacing: 1px; text-transform: uppercase; color: #9a8060;
+  }
+  .card-cta {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    font-weight: 600; letter-spacing: 2px; text-transform: uppercase;
+    padding: 10px 20px; background: var(--ink); color: var(--paper);
+    border-radius: 3px; transition: all 0.2s ease;
+  }
+  .card:hover .card-cta { background: var(--gold); color: var(--ink); }
+
+  /* Progress tracker */
+  .tracker {
+    background: white; border: 1.5px solid var(--border);
+    border-radius: 6px; padding: 28px 32px; margin-top: 40px;
+  }
+  .tracker-title {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    letter-spacing: 3px; text-transform: uppercase; color: var(--gold);
+    margin-bottom: 20px;
+  }
+  .tracker-row {
+    display: flex; align-items: center; gap: 14px; margin-bottom: 14px;
+  }
+  .tracker-label { font-size: 13.5px; flex: 1; color: #4a3a1e; }
+  .tracker-bar-wrap { flex: 2; height: 6px; background: var(--cream); border-radius: 3px; overflow: hidden; }
+  .tracker-bar { height: 100%; background: var(--gold); border-radius: 3px; width: 0%; transition: width 1s ease; }
+  .tracker-pct {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    color: #9a8060; min-width: 36px; text-align: right;
+  }
+
+  footer {
+    text-align: center; margin-top: 80px;
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    letter-spacing: 2px; color: #9a8060;
+  }
+  footer a { color: var(--gold); text-decoration: none; }
+
+  @media (max-width: 600px) {
+    .wrapper { padding: 40px 20px 80px; }
+    .card { padding: 24px 20px; }
+    .card-footer { flex-direction: column; gap: 16px; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <header>
+    <div class="site-label">ITESM Campus Puebla · EGEL Plus ECONO</div>
+    <h1>EconTest</h1>
+    <p class="tagline">Simulacros de microeconomía con condiciones reales del CENEVAL</p>
+  </header>
+
+  <div class="cards">
+
+    <!-- Quiz 1 -->
+    <a class="card" href="quiz1.html">
+      <div class="card-meta">
+        <div class="card-num">01</div>
+        <div class="card-area">Subárea 1.1</div>
+      </div>
+      <h2>Teoría del Consumidor y del Productor</h2>
+      <p>Preferencias, restricción presupuestaria, maximización de utilidad, efectos ingreso y sustitución, demandas Marshallianas e hicksianas, función de costos y maximización de beneficios.</p>
+      <div class="card-pills">
+        <span class="pill">Curvas de indiferencia</span>
+        <span class="pill">Slutsky</span>
+        <span class="pill">Demanda hicksiana</span>
+        <span class="pill">Excedente del consumidor</span>
+        <span class="pill">Lema de Shephard</span>
+        <span class="pill">CMg y CMe</span>
+      </div>
+      <div class="card-footer">
+        <div class="card-stats">
+          <div class="stat"><span class="stat-val">24</span><span class="stat-lbl">Preguntas</span></div>
+          <div class="stat"><span class="stat-val">60</span><span class="stat-lbl">Minutos</span></div>
+          <div class="stat"><span class="stat-val">3</span><span class="stat-lbl">Opciones</span></div>
+        </div>
+        <span class="card-cta">Iniciar →</span>
+      </div>
+    </a>
+
+    <!-- Quiz 2 -->
+    <a class="card" href="quiz2.html">
+      <div class="card-meta">
+        <div class="card-num">02</div>
+        <div class="card-area">Subárea 1.2</div>
+      </div>
+      <h2>Análisis del Mercado</h2>
+      <p>Estructuras de mercado, monopolio y discriminación de precios, oligopolio, teoría de juegos, externalidades, bienes públicos e información asimétrica.</p>
+      <div class="card-pills">
+        <span class="pill">Competencia perfecta</span>
+        <span class="pill">Monopolio</span>
+        <span class="pill">Cournot · Bertrand</span>
+        <span class="pill">Nash</span>
+        <span class="pill">Externalidades</span>
+        <span class="pill">Selección adversa</span>
+      </div>
+      <div class="card-footer">
+        <div class="card-stats">
+          <div class="stat"><span class="stat-val">26</span><span class="stat-lbl">Preguntas</span></div>
+          <div class="stat"><span class="stat-val">60</span><span class="stat-lbl">Minutos</span></div>
+          <div class="stat"><span class="stat-val">3</span><span class="stat-lbl">Opciones</span></div>
+        </div>
+        <span class="card-cta">Iniciar →</span>
+      </div>
+    </a>
+
+    <!-- Quiz 3 -->
+    <a class="card" href="quiz3.html">
+      <div class="card-meta">
+        <div class="card-num">03</div>
+        <div class="card-area">Repaso general</div>
+      </div>
+      <h2>Quiz de Repaso — Microeconomía Avanzada</h2>
+      <p>Banco de preguntas de nivel avanzado: funciones de producción, rendimientos a escala, equilibrios de Nash, Stackelberg, Cournot y demandas Marshallianas con cálculo intensivo.</p>
+      <div class="card-pills">
+        <span class="pill">Funciones de producción</span>
+        <span class="pill">Stackelberg</span>
+        <span class="pill">Econometría aplicada</span>
+        <span class="pill">Teoría de juegos</span>
+      </div>
+      <div class="card-footer">
+        <div class="card-stats">
+          <div class="stat"><span class="stat-val">16</span><span class="stat-lbl">Preguntas</span></div>
+          <div class="stat"><span class="stat-val">Libre</span><span class="stat-lbl">Tiempo</span></div>
+          <div class="stat"><span class="stat-val">4–5</span><span class="stat-lbl">Opciones</span></div>
+        </div>
+        <span class="card-cta">Iniciar →</span>
+      </div>
+    </a>
+
+  </div>
+
+  <div class="divider">◆ ◆ ◆</div>
+
+  <div class="tracker">
+    <div class="tracker-title">Cobertura del temario CENEVAL · Área 1. Microeconomía</div>
+    <div class="tracker-row">
+      <span class="tracker-label">1.1 Consumidor y Productor (24 Rx)</span>
+      <div class="tracker-bar-wrap"><div class="tracker-bar" data-pct="100"></div></div>
+      <span class="tracker-pct">100%</span>
+    </div>
+    <div class="tracker-row">
+      <span class="tracker-label">1.2 Análisis del Mercado (26 Rx)</span>
+      <div class="tracker-bar-wrap"><div class="tracker-bar" data-pct="100"></div></div>
+      <span class="tracker-pct">100%</span>
+    </div>
+    <div class="tracker-row">
+      <span class="tracker-label">Repaso avanzado (16 Rx adicionales)</span>
+      <div class="tracker-bar-wrap"><div class="tracker-bar" data-pct="100"></div></div>
+      <span class="tracker-pct">Bonus</span>
+    </div>
+  </div>
+
+  <footer>
+    <p>EconTest · <a href="https://github.com/diegoacanales/econtest" target="_blank">github.com/diegoacanales/econtest</a> · ITESM Campus Puebla</p>
+  </footer>
+
+</div>
+
+<script>
+  // Animate tracker bars on load
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      document.querySelectorAll('.tracker-bar').forEach(bar => {
+        bar.style.width = bar.dataset.pct + '%';
+      });
+    }, 300);
+  });
+</script>
+</body>
+</html>
