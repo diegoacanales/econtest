@@ -321,20 +321,19 @@ const questions = [
       "$q^* = 8,\\; \\pi = 14$",
       "$q^* = 6,\\; \\pi = 6$"
     ],
-    correct: 0,
-    hint: "$CMg = q + 2 = p = 10 \\Rightarrow q^*=8$. $IT=80$, $CT=32+16+18=66$... $\\pi=80-66=14$. La correcta es (b). Verifica: $CT=0.5(64)+16+18=32+16+18=66$, $\\pi=14$."
+    correct: 1,
+    hint: "$CMg = q + 2 = p = 10 \\Rightarrow q^*=8$. $IT=10(8)=80$. $CT=0.5(64)+2(8)+18=32+16+18=66$. $\\pi=80-66=14$."
   },
   {
     block: "A · Competencia Perfecta",
-    context: "Una empresa competitiva tiene $CT(q) = 0.5q^2 + 2q + 18$. El precio de mercado es $p = 10$.",
-    q: "La cantidad que maximiza beneficios es $q^*=8$. ¿Cuál es el beneficio económico?",
+    q: "Si las empresas en una industria competitiva obtienen beneficios económicos positivos en el corto plazo, en el largo plazo:",
     opts: [
-      "$\\pi = 14$",
-      "$\\pi = 0$",
-      "$\\pi = -4$"
+      "Entran nuevas empresas, la oferta de mercado se desplaza a la derecha y el precio baja hasta que $\\pi = 0$.",
+      "Las empresas existentes elevan precios para cubrir sus costos fijos de largo plazo.",
+      "La demanda se contrae porque los consumidores anticipan la entrada de más competidores."
     ],
     correct: 0,
-    hint: "$IT = 10(8)=80$. $CT=0.5(64)+2(8)+18=32+16+18=66$. $\\pi=80-66=14$."
+    hint: "Libre entrada y salida: $\\pi > 0$ atrae entrantes → oferta aumenta → precio baja → $\\pi \\to 0$. Es el mecanismo fundamental del equilibrio competitivo de largo plazo."
   },
   {
     block: "A · Competencia Perfecta",
@@ -537,8 +536,8 @@ const questions = [
       "$Q^* = 30$",
       "$Q^* = 15$"
     ],
-    correct: 0,
-    hint: "$CMg_{social} = 10 + Q + 2Q = 10 + 3Q$. Óptimo: $P = CMg_s \\Rightarrow 70 - Q = 10 + 3Q \\Rightarrow 60 = 4Q \\Rightarrow Q^* = 15$. Verifica: el mercado sin regular produce $70-Q=10+Q \\Rightarrow Q=30$. La opción correcta es (c)."
+    correct: 2,
+    hint: "$CMg_{social} = CMg_p + CMg_e = (10 + Q) + 2Q = 10 + 3Q$. Óptimo social: $P = CMg_s \\Rightarrow 70 - Q = 10 + 3Q \\Rightarrow 60 = 4Q \\Rightarrow Q^* = 15$. Sin regulación: $70 - Q = 10 + Q \\Rightarrow Q = 30$ (sobreproducción)."
   },
   {
     block: "F · Externalidades y Bienes Públicos",
